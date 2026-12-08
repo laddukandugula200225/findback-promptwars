@@ -38,6 +38,23 @@ private ownership question before a return can be recorded.
 
    Use `npm run lint` and `npm run build` for checks.
 
+## Deploy changes
+
+The Vercel project is linked to `frontend`. From that directory, run:
+
+```powershell
+npm run deploy
+```
+
+This builds and publishes the current local frontend to the production URL.
+
+## Passwordless sign-in
+
+FindBack sends a Supabase email sign-in link; users must open the link to verify
+their email. In Supabase **Authentication → URL Configuration**, allow both
+`https://findback-promptwars.vercel.app/**` and `http://localhost:5173/**` as
+redirect URLs. The signed-in email then appears in the navigation.
+
 ## Trust and current limits
 
 Private ownership answers are not selected by public report queries; verification

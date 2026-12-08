@@ -303,6 +303,16 @@ body { background: #f5f3eb; }
 .nav-actions { display: flex; align-items: center; gap: 7px; }
 .nav-actions .button { min-height: 35px; padding: 0 14px; }
 .nav-actions .button-outline { border-color: #9cad9e; }
+.account-control { min-width: 0; display: flex; align-items: center; gap: 7px; }
+.account-email {
+  max-width: 170px;
+  overflow: hidden;
+  color: #385d45;
+  font-size: 10px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .button, .tab, .toolbar > select, .search-wrap { border-radius: 0; }
 .button { font-size: 12px; letter-spacing: .01em; }
 .button:focus-visible, .tab:focus-visible, .text-button:focus-visible {
@@ -519,6 +529,7 @@ body { background: #f5f3eb; }
 .modal, .verify-modal { background: #fbfaf5; }
 .modal h2 { font: 400 30px/1.1 Georgia, "Times New Roman", serif; letter-spacing: -.6px; }
 .inline-alert { border-radius: 0; }
+.auth-modal { width: min(100%, 440px); }
 
 @media (max-width: 1280px) {
   .hero, .reports-section, .matches-section, .updates-section { margin-right: 5.2%; margin-left: 5.2%; }
@@ -549,6 +560,9 @@ body { background: #f5f3eb; }
   }
   .brand { font-size: 17px; }
   .nav-actions { gap: 5px; }
+  .nav-actions { flex-wrap: wrap; justify-content: flex-end; }
+  .account-control { gap: 4px; }
+  .account-email { max-width: 80px; font-size: 9px; }
   .nav-actions .button { min-height: 32px; padding: 0 10px; font-size: 10px; }
   .nav-right {
     order: 3;

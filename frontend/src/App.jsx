@@ -201,6 +201,13 @@ function App() {
   const [verificationNotice, setVerificationNotice] = useState('')
   const [verifying, setVerifying] = useState(false)
   const [savingStatus, setSavingStatus] = useState('')
+  const [user, setUser] = useState(null)
+  const [authChecking, setAuthChecking] = useState(true)
+  const [authModalOpen, setAuthModalOpen] = useState(false)
+  const [authEmail, setAuthEmail] = useState('')
+  const [authBusy, setAuthBusy] = useState(false)
+  const [authError, setAuthError] = useState('')
+  const [authMessage, setAuthMessage] = useState('')
 
   const refresh = useCallback(async () => {
     setRefreshError('')
@@ -241,6 +248,45 @@ function App() {
   useEffect(() => {
     void Promise.resolve().then(refresh)
   }, [refresh])
+
+  useEffect(() => {
+    let active = true
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return
+      setUser(session?.user ?? null)
+      setAuthChecking(false)
+      if (session?.user) {
+        setAuthModalOpen(false)
+        setAuthError('')
+        setAuthMessage('')
+      }
+    })
+
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (!active) return
+        if (error) setAuthError(`Could not restore sign-in: ${error.message}`)
+        setUser(data.session?.user ?? null)
+        setAuthChecking(false)
+      })
+      .catch((error) => {
+        if (!active) return
+        setAuthError(
+          `Could not restore sign-in: ${
+            error instanceof Error ? error.message : 'Unexpected authentication error.'
+          }`,
+        )
+        setAuthChecking(false)
+      })
+
+    return () => {
+      active = false
+      subscription.unsubscribe()
+    }
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -348,6 +394,61 @@ function App() {
     setModalType('')
     setFormError('')
     setFormSuccess('')
+  }
+
+  function openAuthModal() {
+    setAuthError('')
+    setAuthMessage('')
+    setAuthModalOpen(true)
+  }
+
+  function closeAuthModal() {
+    if (authBusy) return
+    setAuthModalOpen(false)
+    setAuthError('')
+    setAuthMessage('')
+  }
+
+  async function sendSignInLink(event) {
+    event.preventDefault()
+    setAuthError('')
+    setAuthMessage('')
+    const email = authEmail.trim().toLowerCase()
+    if (!email) {
+      setAuthError('Enter your email address to continue.')
+      return
+    }
+
+    setAuthBusy(true)
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: { emailRedirectTo: window.location.origin },
+      })
+      if (error) throw error
+      setAuthMessage(`A secure sign-in link was sent to ${email}. Open it to finish signing in.`)
+    } catch (error) {
+      setAuthError(
+        error instanceof Error ? error.message : 'Could not send the sign-in link. Try again.',
+      )
+    } finally {
+      setAuthBusy(false)
+    }
+  }
+
+  async function signOut() {
+    setAuthBusy(true)
+    setAuthError('')
+    try {
+      const { error } = await supabase.auth.signOut()
+      if (error) throw error
+    } catch (error) {
+      setAuthError(
+        error instanceof Error ? error.message : 'Could not sign out. Try again.',
+      )
+    } finally {
+      setAuthBusy(false)
+    }
   }
 
   function onImageChange(event) {
@@ -610,6 +711,26 @@ function App() {
           </a>
         </nav>
         <div className="nav-actions">
+          {user ? (
+            <div className="account-control" aria-label={`Signed in as ${user.email}`}>
+              <span className="account-email" title={user.email}>{user.email}</span>
+              <button
+                className="button button-small button-outline"
+                disabled={authBusy}
+                onClick={signOut}
+              >
+                {authBusy ? 'Signing out…' : 'Sign out'}
+              </button>
+            </div>
+          ) : (
+            <button
+              className="button button-small button-outline"
+              disabled={authChecking}
+              onClick={openAuthModal}
+            >
+              {authChecking ? 'Checking…' : 'Sign in'}
+            </button>
+          )}
           <button className="button button-small button-outline" onClick={() => openReport('lost')}>Lost</button>
           <button className="button button-small" onClick={() => openReport('found')}>Found <span>↗</span></button>
         </div>
@@ -1003,6 +1124,44 @@ function App() {
             ) : verificationError ? (
               <div className="inline-alert error" role="alert">{verificationError}</div>
             ) : <div className="empty-state compact"><span className="loader" /> Loading private question…</div>}
+          </section>
+        </div>
+      )}
+
+      {authModalOpen && !user && (
+        <div
+          className="modal-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) closeAuthModal()
+          }}
+        >
+          <section className="modal auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+            <button className="modal-close" aria-label="Close sign-in" onClick={closeAuthModal}>×</button>
+            <div className="section-kicker">YOUR FINDBACK ACCOUNT</div>
+            <h2 id="auth-title">Sign in with email</h2>
+            <p className="modal-intro">
+              No password needed. We’ll email you a secure link to verify your address and sign in.
+            </p>
+            <form onSubmit={sendSignInLink}>
+              <label>
+                Email address
+                <input
+                  type="email"
+                  autoComplete="email"
+                  maxLength={254}
+                  required
+                  value={authEmail}
+                  onChange={(event) => setAuthEmail(event.target.value)}
+                  placeholder="you@example.com"
+                />
+              </label>
+              {authError && <div className="inline-alert error" role="alert">{authError}</div>}
+              {authMessage && <div className="inline-alert success" role="status">{authMessage}</div>}
+              <button className="button submit-button" type="submit" disabled={authBusy}>
+                {authBusy ? 'Sending link…' : 'Email me a sign-in link'}
+              </button>
+            </form>
           </section>
         </div>
       )}
