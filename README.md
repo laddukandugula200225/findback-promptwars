@@ -20,6 +20,8 @@ private ownership question before a return can be recorded.
 
 ## Run locally
 
+**Live demo:** [findback-promptwars.vercel.app](https://findback-promptwars.vercel.app/)
+
 1. Copy `frontend/.env.example` to `frontend/.env` and add the Supabase project
    root URL and anon/publishable key.
 2. In the Supabase SQL Editor, run [`supabase/findback_workflows.sql`](./supabase/findback_workflows.sql)
@@ -42,7 +44,9 @@ Private ownership answers are not selected by public report queries; verificatio
 is handled by database functions. Anonymous report owners can close a report from
 the browser that created it; clearing that browser's local storage removes its
 owner token. Notifications are browser-local, not email or push notifications.
-Matching is a deterministic heuristic, not an AI model.
+Matching is a deterministic heuristic, not an AI model. The live frontend is
+deployed on Vercel; reporting and recovery actions require the Supabase workflow
+SQL above to be applied to the configured project.
 
 Review the Supabase policies and bucket permissions before treating the service
-as production-ready. No hosted demo URL is configured yet.
+as production-ready.
